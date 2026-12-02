@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NEON 80s // Finanças Pessoais</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Honk&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- SDK do Supabase via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root {
+      --bg-dark: #090517;
+      --bg-card: #140b2e;
+      --bg-card-2: #1d1042;
+      --neon-pink: #ff2a85;
+      --neon-cyan: #00f5d4;
+      --neon-yellow: #fee440;
+      --neon-purple: #9b5de5;
+      --neon-red: #ff4d6d;
+      --text-main: #f8f7ff;
+      --text-muted: #a89ec9;
+      --border-glow: rgba(0, 245, 212, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: var(--text-main);
+      background-color: var(--bg-dark);
+      background-image:
+        linear-gradient(to bottom, rgba(9, 5, 23, 0.72), rgba(9, 5, 23, 0.96)),
+        linear-gradient(to right, rgba(255, 42, 133, 0.14) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 245, 212, 0.12) 1px, transparent 1px);
+      background-size: 100% 100%, 28px 28px, 28px 28px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 460px;
+      min-height: 100dvh;
+      padding: 16px 16px 96px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .font-honk {
+      font-family: 'Honk', system-ui, sans-serif;
+      letter-spacing: 0.5px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(255, 42, 133, 0.16), rgba(0, 245, 212, 0.12));
+      border: 1px solid rgba(255, 42, 133, 0.45);
+      box-shadow: 0 0 22px rgba(255, 42, 133, 0.2);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 2.1rem;
+      line-height: 1;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      color: var(--neon-cyan);
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .status-pill {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--neon-yellow);
+    }
+
+    .btn-add-top {
+      background: linear-gradient(135deg, var(--neon-pink), #ff7b00);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      cursor: pointer;
+      box-shadow: 0 0 16px rgba(255, 42, 133, 0.55);
+      transition: transform 0.12s ease;
+    }
+
+    .btn-add-top:active {
+      transform: scale(0.96);
+    }
+
+    .month-bar {
+      background: var(--bg-card);
+      border: 1px solid rgba(155, 93, 229, 0.45);
+      border-radius: 18px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .month-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .month-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--neon-cyan);
+      font-weight: 800;
+    }
+
+    .month-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn-month-sm {
+      background: var(--bg-card-2);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 6px 9px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-month-sm.add {
+      border-color: var(--neon-cyan);
+      color: var(--neon-cyan);
+    }
+
+    .btn-month-sm.del {
+      border-color: rgba(255, 77, 109, 0.5);
+      color: var(--neon-red);
+    }
+
+    .month-pills {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: thin;
+    }
+
+    .month-pill {
+      flex: 0 0 auto;
+      background: var(--bg-card-2);
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .month-pill.active {
+      background: linear-gradient(90deg, rgba(255, 42, 133, 0.25), rgba(0, 245, 212, 0.2));
+      border-color: var(--neon-yellow);
+      color: var(--neon-yellow);
+      box-shadow: 0 0 14px rgba(254, 228, 64, 0.22);
+    }
+
+    .summary-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-glow);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .summary-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .balance-value {
+      font-size: 2rem;
+      font-weight: 800;
+      margin: 4px 0 12px;
+      color: var(--neon-yellow);
+      text-shadow: 0 0 14px rgba(254, 228, 64, 0.3);
+    }
+
+    .mini-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .mini-box {
+      background: var(--bg-card-2);
+      border-radius: 14px;
+      padding: 10px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .mini-box span {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .mini-box strong {
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
+    .val-in { color: var(--neon-cyan); }
+    .val-out { color: var(--neon-red); }
+
+    .cycle-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .cycle-tab {
+      background: var(--bg-card);
+      border: 1.5px solid rgba(255, 255, 255, 0.1);
+      border-radius: 18px;
+      padding: 12px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text-main);
+      transition: all 0.16s ease;
+    }
+
+    .cycle-tab.active[data-cycle="05"] {
+      border-color: var(--neon-cyan);
+      background: linear-gradient(160deg, rgba(0, 245, 212, 0.18), var(--bg-card));
+      box-shadow: 0 0 18px rgba(0, 245, 212, 0.25);
+    }
+
+    .cycle-tab.active[data-cycle="20"] {
+      border-color: var(--neon-pink);
+      background: linear-gradient(160deg, rgba(255, 42, 133, 0.2), var(--bg-card));
+      box-shadow: 0 0 18px rgba(255, 42, 133, 0.25);
+    }
+
+    .cycle-badge {
+      font-family: 'Honk', sans-serif;
+      font-size: 1.45rem;
+      line-height: 1;
+      display: block;
+    }
+
+    .cycle-desc {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      display: block;
+    }
+
+    .cycle-net {
+      margin-top: 8px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      display: block;
+    }
+
+    .cycle-panel {
+      background: var(--bg-card);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 20px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 1.5rem;
+      line-height: 1;
+    }
+
+    .filter-pills {
+      display: flex;
+      gap: 6px;
+    }
+
+    .pill {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: var(--bg-card-2);
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .pill.active {
+      color: #090517;
+      background: var(--neon-yellow);
+      border-color: var(--neon-yellow);
+    }
+
+    .cycle-breakdown {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      font-size: 0.75rem;
+    }
+
+    .breakdown-item {
+      background: rgba(9, 5, 23, 0.55);
+      border-radius: 12px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .breakdown-item span {
+      display: block;
+      color: var(--text-muted);
+      font-size: 0.68rem;
+    }
+
+    .breakdown-item strong {
+      font-size: 0.84rem;
+    }
+
+    .tx-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tx-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-card-2);
+      border-radius: 16px;
+      padding: 12px;
+      border-left: 4px solid var(--neon-cyan);
+    }
+
+    .tx-item.expense {
+      border-left-color: var(--neon-pink);
+    }
+
+    .tx-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .tx-title {
+      font-weight: 700;
+      font-size: 0.92rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tx-meta {
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .tx-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tx-amount {
+      font-weight: 800;
+      font-size: 0.92rem;
+      white-space: nowrap;
+    }
+
+    .tx-amount.income { color: var(--neon-cyan); }
+    .tx-amount.expense { color: var(--neon-pink); }
+
+    .btn-icon {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 6px 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-icon.del {
+      color: var(--neon-red);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 24px 12px;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      border: 1px dashed rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+    }
+
+    .fab {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+      color: #090517;
+      font-size: 1.8rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(0, 245, 212, 0.55);
+      z-index: 20;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 2, 12, 0.82);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 460px;
+      background: var(--bg-card);
+      border-top: 2px solid var(--neon-pink);
+      border-radius: 24px 24px 0 0;
+      padding: 20px 18px 28px;
+      box-shadow: 0 -10px 35px rgba(255, 42, 133, 0.25);
+      animation: slideUp 0.18s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(40px); opacity: 0.5; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 1.65rem;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .form-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .type-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .type-btn {
+      padding: 10px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      background: var(--bg-card-2);
+      color: var(--text-main);
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .type-btn.active.income {
+      border-color: var(--neon-cyan);
+      background: rgba(0, 245, 212, 0.18);
+      color: var(--neon-cyan);
+    }
+
+    .type-btn.active.expense {
+      border-color: var(--neon-pink);
+      background: rgba(255, 42, 133, 0.2);
+      color: var(--neon-pink);
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #0d0720;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.95rem;
+    }
+
+    .field input:focus,
+    .field select:focus {
+      outline: none;
+      border-color: var(--neon-cyan);
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .submit-btn {
+      margin-top: 6px;
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(90deg, var(--neon-pink), var(--neon-purple), var(--neon-cyan));
+      color: #090517;
+      font-weight: 900;
+      font-size: 0.95rem;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="header">
+      <div>
+        <h1 class="brand-title font-honk">RETRO CASH</h1>
+        <div class="brand-sub">80s Neon Finanças</div>
+        <div class="status-pill" id="syncStatus">Conectando ao Supabase...</div>
+      </div>
+      <button class="btn-add-top" id="openNewBtn">+ Novo</button>
+    </header>
+
+    <section class="month-bar">
+      <div class="month-top-row">
+        <span class="month-label">Mês de Referência</span>
+        <div class="month-actions">
+          <button type="button" class="btn-month-sm add" id="addMonthBtn">+ Mês</button>
+          <button type="button" class="btn-month-sm" id="editMonthBtn">Editar Mês</button>
+          <button type="button" class="btn-month-sm del" id="deleteMonthBtn">Excluir Mês</button>
+        </div>
+      </div>
+      <div class="month-pills" id="monthPills"></div>
+    </section>
+
+    <section class="summary-card">
+      <div class="summary-label" id="summaryMonthTitle">Saldo do Mês (Dia 05 + Dia 20)</div>
+      <div class="balance-value" id="totalBalance">R$ 0,00</div>
+      <div class="mini-stats">
+        <div class="mini-box">
+          <span>Entradas do Mês</span>
+          <strong class="val-in" id="totalIncome">R$ 0,00</strong>
+        </div>
+        <div class="mini-box">
+          <span>Despesas do Mês</span>
+          <strong class="val-out" id="totalExpense">R$ 0,00</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="cycle-tabs">
+      <button class="cycle-tab active" data-cycle="05" id="tab05">
+        <span class="cycle-badge">DIA 05</span>
+        <span class="cycle-desc">1º ciclo de vencimento</span>
+        <span class="cycle-net" id="net05">R$ 0,00</span>
+      </button>
+
+      <button class="cycle-tab" data-cycle="20" id="tab20">
+        <span class="cycle-badge">DIA 20</span>
+        <span class="cycle-desc">2º ciclo de vencimento</span>
+        <span class="cycle-net" id="net20">R$ 0,00</span>
+      </button>
+    </section>
+
+    <section class="cycle-panel">
+      <div class="panel-top">
+        <h2 class="panel-title font-honk" id="activeCycleHeading">BLOCO DIA 05</h2>
+        <div class="filter-pills">
+          <button class="pill active" data-filter="all">Tudo</button>
+          <button class="pill" data-filter="income">Entradas</button>
+          <button class="pill" data-filter="expense">Despesas</button>
+        </div>
+      </div>
+
+      <div class="cycle-breakdown">
+        <div class="breakdown-item">
+          <span>Entradas</span>
+          <strong class="val-in" id="cycleIncome">R$ 0,00</strong>
+        </div>
+        <div class="breakdown-item">
+          <span>Despesas</span>
+          <strong class="val-out" id="cycleExpense">R$ 0,00</strong>
+        </div>
+        <div class="breakdown-item">
+          <span>Saldo Bloco</span>
+          <strong id="cycleBalance">R$ 0,00</strong>
+        </div>
+      </div>
+
+      <div class="tx-list" id="txList"></div>
+    </section>
+  </main>
+
+  <button class="fab" id="fabAdd" title="Adicionar lançamento">+</button>
+
+  <!-- Modal Incluir / Alterar Lançamento -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title font-honk" id="modalTitle">NOVO LANCAMENTO</h3>
+        <button class="close-btn" id="closeModalBtn">Fechar</button>
+      </div>
+
+      <form class="form-grid" id="txForm">
+        <input type="hidden" id="editId" />
+
+        <div class="type-toggle">
+          <button type="button" class="type-btn income active" data-type="income">Entrada (+)</button>
+          <button type="button" class="type-btn expense" data-type="expense">Despesa (-)</button>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="monthSelectInput">Mês</label>
+            <select id="monthSelectInput" required></select>
+          </div>
+
+          <div class="field">
+            <label for="cycleInput">Campo Vencimento</label>
+            <select id="cycleInput" required>
+              <option value="05">Bloco Dia 05</option>
+              <option value="20">Bloco Dia 20</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="titleInput">Descrição</label>
+          <input type="text" id="titleInput" placeholder="Ex: Salário, Aluguel, Internet..." required />
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="amountInput">Valor (R$)</label>
+            <input type="number" id="amountInput" step="0.01" min="0.01" placeholder="0,00" required />
+          </div>
+
+          <div class="field">
+            <label for="dueDateInput">Data de Vencimento</label>
+            <input type="date" id="dueDateInput" required />
+          </div>
+        </div>
+
+        <button type="submit" class="submit-btn" id="saveBtn">Salvar Lançamento</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Incluir / Editar Mês -->
+  <div class="modal-backdrop" id="monthModalBackdrop">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title font-honk" id="monthModalTitle">NOVO MES</h3>
+        <button class="close-btn" id="closeMonthModalBtn">Fechar</button>
+      </div>
+
+      <form class="form-grid" id="monthForm">
+        <input type="hidden" id="editingMonthKey" />
+
+        <div class="field">
+          <label for="monthCodeInput">Mês / Ano (Referência)</label>
+          <input type="month" id="monthCodeInput" required />
+        </div>
+
+        <div class="field">
+          <label for="monthCustomLabelInput">Nome / Rótulo do Mês (Opcional)</label>
+          <input type="text" id="monthCustomLabelInput" placeholder="Ex: Dezembro 2026 ou 13º / Férias" />
+        </div>
+
+        <button type="submit" class="submit-btn" id="saveMonthBtn">Salvar Mês & Gerar Fixas</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://jynfgeuxdwdfruiswuxb.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_Fipj0MbrPaN6jAOrjNlzIw_418cYavD';
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const MONTH_NAMES = {
+      '01': 'Jan', '02': 'Fev', '03': 'Mar', '04': 'Abr',
+      '05': 'Mai', '06': 'Jun', '07': 'Jul', '08': 'Ago',
+      '09': 'Set', '10': 'Out', '11': 'Nov', '12': 'Dez'
+    };
+
+    const defaultFixedExpenses = [
+      { id: 'fix-05-aluguel', title: 'Aluguel', amount: 1160.00, cycle: '05', due_day: 5 },
+      { id: 'fix-05-energia', title: 'Energia', amount: 130.00, cycle: '05', due_day: 5 },
+      { id: 'fix-05-facul-bruno', title: 'Faculdade - Bruno', amount: 181.27, cycle: '05', due_day: 5 },
+      { id: 'fix-05-facul-isa', title: 'Faculdade - Isa', amount: 169.99, cycle: '05', due_day: 5 },
+      { id: 'fix-05-vivo-bruno', title: 'Fatura Vivo - Bruno', amount: 44.00, cycle: '05', due_day: 5 },
+      { id: 'fix-05-vivo-isa', title: 'Fatura Vivo - Isa', amount: 49.00, cycle: '05', due_day: 5 },
+      { id: 'fix-05-internet', title: 'Internet Casa', amount: 92.00, cycle: '05', due_day: 5 },
+      { id: 'fix-05-mercado', title: 'Mercado', amount: 900.00, cycle: '05', due_day: 5 },
+      { id: 'fix-20-fernanda', title: 'Fernanda', amount: 280.00, cycle: '20', due_day: 20 },
+      { id: 'fix-20-mercado', title: 'Mercado', amount: 900.00, cycle: '20', due_day: 20 }
+    ];
+
+    let months = [];
+    let transactions = [];
+    let activeMonthKey = '';
+    let activeCycle = '05';
+    let activeFilter = 'all';
+    let currentType = 'income';
+
+    const setStatus = (msg, isError = false) => {
+      const el = document.getElementById('syncStatus');
+      el.textContent = msg;
+      el.style.color = isError ? 'var(--neon-red)' : 'var(--neon-cyan)';
+    };
+
+    const formatBRL = (val) =>
+      Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    const formatDateBR = (isoDate) => {
+      if (!isoDate) return '--/--/----';
+      const [y, m, d] = isoDate.split('-');
+      return `${d}/${m}/${y}`;
+    };
+
+    const buildDefaultMonthLabel = (key) => {
+      const [year, month] = key.split('-');
+      return `${MONTH_NAMES[month] || month}/${year}`;
+    };
+
+    const buildDueDateForCycle = (monthKey, dueDay) => {
+      const [yearStr, monthStr] = monthKey.split('-');
+      const year = Number(yearStr);
+      const month = Number(monthStr);
+      const maxDay = new Date(year, month, 0).getDate();
+      const safeDay = String(Math.min(Number(dueDay), maxDay)).padStart(2, '0');
+      return `${yearStr}-${monthStr}-${safeDay}`;
+    };
+
+    const getActiveMonth = () => months.find(m => m.key === activeMonthKey) || months[0];
+
+    const calcTotals = (list) => {
+      const income = list.filter(t => t.type === 'income').reduce((acc, t) => acc + Number(t.amount), 0);
+      const expense = list.filter(t => t.type === 'expense').reduce((acc, t) => acc + Number(t.amount), 0);
+      return { income, expense, balance: income - expense };
+    };
+
+    const mapTxFromDb = (row) => ({
+      id: row.id,
+      monthKey: row.month_key,
+      type: row.type,
+      title: row.title,
+      amount: Number(row.amount),
+      dueDate: row.due_date,
+      cycle: row.cycle
+    });
+
+    const mapTxToDb = (tx) => ({
+      id: tx.id,
+      month_key: tx.monthKey,
+      type: tx.type,
+      title: tx.title,
+      amount: Number(tx.amount),
+      due_date: tx.dueDate,
+      cycle: tx.cycle
+    });
+
+    async function loadFromSupabase() {
+      setStatus('Sincronizando...');
+      const [{ data: mData, error: mErr }, { data: tData, error: tErr }] = await Promise.all([
+        db.from('months').select('key, label').order('key', { ascending: true }),
+        db.from('transactions').select('*').order('created_at', { ascending: false })
+      ]);
+
+      if (mErr || tErr) {
+        console.error(mErr || tErr);
+        setStatus('Erro ao conectar no Supabase', true);
+        render();
+        return;
+      }
+
+      months = mData || [];
+      transactions = (tData || []).map(mapTxFromDb);
+
+      if (!activeMonthKey && months.length) {
+        activeMonthKey = months[0].key;
+      }
+
+      setStatus('Supabase conectado');
+      render();
+    }
+
+    async function createMonthWithFixedExpenses(monthKey, label) {
+      // Tenta usar a função RPC criada no SQL Editor
+      const { error: rpcErr } = await db.rpc('create_month_with_fixed', {
+        p_month_key: monthKey,
+        p_label: label
+      });
+
+      if (!rpcErr) {
+        await loadFromSupabase();
+        activeMonthKey = monthKey;
+        render();
+        return true;
+      }
+
+      // Fallback caso a função RPC ainda não tenha sido criada no banco
+      const { error: mErr } = await db.from('months').upsert({ key: monthKey, label });
+      if (mErr) {
+        console.error(mErr);
+        setStatus('Erro ao salvar mês no Supabase', true);
+        return false;
+      }
+
+      const { data: recRows } = await db.from('recurring_expenses').select('*').eq('active', true);
+      const sourceFixed = recRows?.length ? recRows : defaultFixedExpenses;
+
+      const fixedTxRows = sourceFixed.map(r => ({
+        id: `${monthKey}-${r.id}`,
+        month_key: monthKey,
+        type: 'expense',
+        title: r.title,
+        amount: Number(r.amount),
+        due_date: buildDueDateForCycle(monthKey, r.due_day || Number(r.cycle)),
+        cycle: r.cycle
+      }));
+
+      const { error: txErr } = await db.from('transactions').upsert(fixedTxRows, { onConflict: 'id', ignoreDuplicates: true });
+      if (txErr) {
+        console.error(txErr);
+        setStatus('Mês criado, mas houve erro nas fixas', true);
+      } else {
+        setStatus('Supabase conectado');
+      }
+
+      await loadFromSupabase();
+      activeMonthKey = monthKey;
+      render();
+      return true;
+    }
+
+    function renderMonths() {
+      const pillsEl = document.getElementById('monthPills');
+      if (!months.length) {
+        pillsEl.innerHTML = `<span style="font-size:0.78rem;color:var(--text-muted)">Nenhum mês cadastrado. Clique em "+ Mês".</span>`;
+        return;
+      }
+
+      pillsEl.innerHTML = months.map(m => `
+        <button type="button" class="month-pill ${m.key === activeMonthKey ? 'active' : ''}" data-month="${m.key}">
+          ${m.label}
+        </button>
+      `).join('');
+
+      pillsEl.querySelectorAll('.month-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeMonthKey = btn.dataset.month;
+          render();
+        });
+      });
+
+      const selectEl = document.getElementById('monthSelectInput');
+      selectEl.innerHTML = months.map(m => `<option value="${m.key}">${m.label}</option>`).join('');
+    }
+
+    function render() {
+      renderMonths();
+
+      const currentMonth = getActiveMonth();
+      const monthTx = currentMonth ? transactions.filter(t => t.monthKey === currentMonth.key) : [];
+
+      document.getElementById('summaryMonthTitle').textContent = currentMonth
+        ? `Saldo de ${currentMonth.label} (Dia 05 + Dia 20)`
+        : 'Saldo (Sem mês selecionado)';
+
+      const monthTotals = calcTotals(monthTx);
+      document.getElementById('totalBalance').textContent = formatBRL(monthTotals.balance);
+      document.getElementById('totalIncome').textContent = formatBRL(monthTotals.income);
+      document.getElementById('totalExpense').textContent = formatBRL(monthTotals.expense);
+
+      const t05 = calcTotals(monthTx.filter(t => t.cycle === '05'));
+      const t20 = calcTotals(monthTx.filter(t => t.cycle === '20'));
+
+      document.getElementById('net05').textContent = `Saldo: ${formatBRL(t05.balance)}`;
+      document.getElementById('net20').textContent = `Saldo: ${formatBRL(t20.balance)}`;
+
+      document.getElementById('tab05').classList.toggle('active', activeCycle === '05');
+      document.getElementById('tab20').classList.toggle('active', activeCycle === '20');
+
+      document.getElementById('activeCycleHeading').textContent = `BLOCO DIA ${activeCycle}`;
+
+      const currentCycleItems = monthTx.filter(t => t.cycle === activeCycle);
+      const cycleTotals = calcTotals(currentCycleItems);
+
+      document.getElementById('cycleIncome').textContent = formatBRL(cycleTotals.income);
+      document.getElementById('cycleExpense').textContent = formatBRL(cycleTotals.expense);
+      const cycleBalEl = document.getElementById('cycleBalance');
+      cycleBalEl.textContent = formatBRL(cycleTotals.balance);
+      cycleBalEl.style.color = cycleTotals.balance >= 0 ? 'var(--neon-yellow)' : 'var(--neon-red)';
+
+      const filtered = currentCycleItems.filter(t =>
+        activeFilter === 'all' ? true : t.type === activeFilter
+      );
+
+      const listEl = document.getElementById('txList');
+      if (!currentMonth) {
+        listEl.innerHTML = `<div class="empty-state">Crie um mês em "+ Mês" para gerar as contas fixas do Dia 05 e Dia 20.</div>`;
+        return;
+      }
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="empty-state">Nenhum lançamento em ${currentMonth.label} no campo Dia ${activeCycle}.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(item => `
+        <div class="tx-item ${item.type}">
+          <div class="tx-info">
+            <div class="tx-title">${item.title}</div>
+            <div class="tx-meta">
+              ${item.type === 'income' ? 'Entrada' : 'Despesa'} • Venc.: ${formatDateBR(item.dueDate)} • Dia ${item.cycle}
+            </div>
+          </div>
+          <div class="tx-right">
+            <div class="tx-amount ${item.type}">
+              ${item.type === 'income' ? '+' : '-'} ${formatBRL(item.amount)}
+            </div>
+            <button class="btn-icon" onclick="openEditModal('${item.id}')">Editar</button>
+            <button class="btn-icon del" onclick="deleteItem('${item.id}')">X</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    const monthModalBackdrop = document.getElementById('monthModalBackdrop');
+    const monthForm = document.getElementById('monthForm');
+
+    function openAddMonthModal() {
+      document.getElementById('editingMonthKey').value = '';
+      document.getElementById('monthModalTitle').textContent = 'NOVO MES';
+      document.getElementById('monthCodeInput').value = '2027-01';
+      document.getElementById('monthCustomLabelInput').value = '';
+      monthModalBackdrop.classList.add('open');
+    }
+
+    function openEditMonthModal() {
+      const currentMonth = getActiveMonth();
+      if (!currentMonth) return;
+      document.getElementById('editingMonthKey').value = currentMonth.key;
+      document.getElementById('monthModalTitle').textContent = 'EDITAR MES';
+      document.getElementById('monthCodeInput').value = currentMonth.key;
+      document.getElementById('monthCustomLabelInput').value = currentMonth.label;
+      monthModalBackdrop.classList.add('open');
+    }
+
+    monthForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const oldKey = document.getElementById('editingMonthKey').value;
+      const newKey = document.getElementById('monthCodeInput').value;
+      const customLabel = document.getElementById('monthCustomLabelInput').value.trim();
+
+      if (!newKey) return;
+      const finalLabel = customLabel || buildDefaultMonthLabel(newKey);
+
+      setStatus('Salvando mês...');
+
+      if (oldKey) {
+        if (oldKey === newKey) {
+          const { error } = await db.from('months').update({ label: finalLabel }).eq('key', oldKey);
+          if (error) return setStatus('Erro ao editar mês', true);
+          months = months.map(m => m.key === oldKey ? { key: newKey, label: finalLabel } : m);
+          activeMonthKey = newKey;
+        } else {
+          const { error: insErr } = await db.from('months').upsert({ key: newKey, label: finalLabel });
+          if (insErr) return setStatus('Erro ao criar nova chave de mês', true);
+
+          const { error: updTxErr } = await db.from('transactions').update({ month_key: newKey }).eq('month_key', oldKey);
+          if (updTxErr) return setStatus('Erro ao mover lançamentos', true);
+
+          const { error: delOldErr } = await db.from('months').delete().eq('key', oldKey);
+          if (delOldErr) return setStatus('Erro ao remover mês antigo', true);
+
+          await loadFromSupabase();
+          activeMonthKey = newKey;
+        }
+        setStatus('Supabase conectado');
+        monthModalBackdrop.classList.remove('open');
+        render();
+        return;
+      }
+
+      const ok = await createMonthWithFixedExpenses(newKey, finalLabel);
+      if (ok) {
+        monthModalBackdrop.classList.remove('open');
+      }
+    });
+
+    document.getElementById('addMonthBtn').addEventListener('click', openAddMonthModal);
+    document.getElementById('editMonthBtn').addEventListener('click', openEditMonthModal);
+    document.getElementById('deleteMonthBtn').addEventListener('click', async () => {
+      const currentMonth = getActiveMonth();
+      if (!currentMonth) return;
+      const ok = confirm(`Excluir o mês "${currentMonth.label}" e os lançamentos vinculados a ele?`);
+      if (!ok) return;
+
+      setStatus('Excluindo mês...');
+      const { error } = await db.from('months').delete().eq('key', currentMonth.key);
+      if (error) return setStatus('Erro ao excluir mês', true);
+
+      months = months.filter(m => m.key !== currentMonth.key);
+      transactions = transactions.filter(t => t.monthKey !== currentMonth.key);
+      activeMonthKey = months[0]?.key || '';
+      setStatus('Supabase conectado');
+      render();
+    });
+
+    document.getElementById('closeMonthModalBtn').addEventListener('click', () => monthModalBackdrop.classList.remove('open'));
+    monthModalBackdrop.addEventListener('click', (e) => {
+      if (e.target === monthModalBackdrop) monthModalBackdrop.classList.remove('open');
+    });
+
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const txForm = document.getElementById('txForm');
+
+    function setFormType(type) {
+      currentType = type;
+      document.querySelectorAll('.type-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.type === type);
+      });
+    }
+
+    function openNewModal(defaultCycle = activeCycle) {
+      if (!months.length) {
+        alert('Cadastre um mês primeiro clicando em "+ Mês".');
+        return;
+      }
+      const mKey = activeMonthKey || months[0].key;
+      document.getElementById('editId').value = '';
+      document.getElementById('modalTitle').textContent = 'NOVO LANCAMENTO';
+      document.getElementById('monthSelectInput').value = mKey;
+      document.getElementById('titleInput').value = '';
+      document.getElementById('amountInput').value = '';
+      document.getElementById('dueDateInput').value = `${mKey}-${defaultCycle}`;
+      document.getElementById('cycleInput').value = defaultCycle;
+      setFormType('income');
+      modalBackdrop.classList.add('open');
+    }
+
+    window.openEditModal = function(id) {
+      const item = transactions.find(t => t.id === id);
+      if (!item) return;
+      document.getElementById('editId').value = item.id;
+      document.getElementById('modalTitle').textContent = 'ALTERAR LANCAMENTO';
+      document.getElementById('monthSelectInput').value = item.monthKey;
+      document.getElementById('titleInput').value = item.title;
+      document.getElementById('amountInput').value = item.amount;
+      document.getElementById('dueDateInput').value = item.dueDate;
+      document.getElementById('cycleInput').value = item.cycle;
+      setFormType(item.type);
+      modalBackdrop.classList.add('open');
+    };
+
+    window.deleteItem = async function(id) {
+      setStatus('Excluindo...');
+      const { error } = await db.from('transactions').delete().eq('id', id);
+      if (error) return setStatus('Erro ao excluir lançamento', true);
+
+      transactions = transactions.filter(t => t.id !== id);
+      setStatus('Supabase conectado');
+      render();
+    };
+
+    txForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editId').value;
+      const monthKey = document.getElementById('monthSelectInput').value;
+      const title = document.getElementById('titleInput').value.trim();
+      const amount = parseFloat(document.getElementById('amountInput').value);
+      const dueDate = document.getElementById('dueDateInput').value;
+      const cycle = document.getElementById('cycleInput').value;
+
+      if (!monthKey || !title || isNaN(amount) || amount <= 0) return;
+
+      setStatus('Salvando...');
+
+      const record = {
+        id: id || String(Date.now()),
+        monthKey,
+        type: currentType,
+        title,
+        amount,
+        dueDate,
+        cycle
+      };
+
+      const { error } = await db.from('transactions').upsert(mapTxToDb(record));
+      if (error) return setStatus('Erro ao salvar lançamento', true);
+
+      if (id) {
+        transactions = transactions.map(t => t.id === id ? record : t);
+      } else {
+        transactions.unshift(record);
+      }
+
+      activeMonthKey = monthKey;
+      activeCycle = cycle;
+      setStatus('Supabase conectado');
+      modalBackdrop.classList.remove('open');
+      render();
+    });
+
+    document.getElementById('openNewBtn').addEventListener('click', () => openNewModal(activeCycle));
+    document.getElementById('fabAdd').addEventListener('click', () => openNewModal(activeCycle));
+    document.getElementById('closeModalBtn').addEventListener('click', () => modalBackdrop.classList.remove('open'));
+    modalBackdrop.addEventListener('click', (e) => {
+      if (e.target === modalBackdrop) modalBackdrop.classList.remove('open');
+    });
+
+    document.querySelectorAll('.type-btn').forEach(btn => {
+      btn.addEventListener('click', () => setFormType(btn.dataset.type));
+    });
+
+    document.querySelectorAll('.cycle-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        activeCycle = tab.dataset.cycle;
+        render();
+      });
+    });
+
+    document.querySelectorAll('.pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        activeFilter = pill.dataset.filter;
+        document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        render();
+      });
+    });
+
+    loadFromSupabase();
+  </script>
+</body>
+</html>
